@@ -53,10 +53,10 @@ namespace BE_PetShop.Areas.Admin.Controllers
                     products = products.OrderByDescending(p => p.ProductName);
                     break;
                 case "price_asc":
-                    products = products.OrderBy(p => p.ProductName);
+                    products = products.OrderBy(p => p.ProductPrice);
                     break;
                 case "price_desc":
-                    products = products.OrderByDescending(p => p.ProductName);
+                    products = products.OrderByDescending(p => p.ProductPrice);
                     break;
                 default: //Mặc định sắp xếp theo tên
                     products = products.OrderBy(p => p.ProductName);

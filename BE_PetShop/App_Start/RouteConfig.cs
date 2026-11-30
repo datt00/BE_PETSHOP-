@@ -15,9 +15,14 @@ namespace BE_PetShop
             routes.MapRoute(
                  name: "Default", // tên route
                  url: "{controller}/{action}/{id}", // mẫu URL /Controller/Action/Id
-                 defaults: new { controller = "The Pet Viet Nam", action = "Index", id = UrlParameter.Optional } // Controller và Action mặc định
-             );
-
+                 defaults: new 
+                 { 
+                     controller = "The Pet Viet Nam", 
+                     action = "Index", 
+                     id = UrlParameter.Optional 
+                 }, // Controller và Action mặc định
+                 namespaces: new[] { "BE_PetShop.Controllers" }
+            ).DataTokens["UseNamespaceFallback"] = false;     
         }
     }
 }

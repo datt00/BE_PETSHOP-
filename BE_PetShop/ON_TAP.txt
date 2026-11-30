@@ -1,0 +1,1233 @@
+﻿=== SQLQuery1.sql ===
+
+USE BE_PetShop;
+GO
+
+CREATE TABLE Category (
+    CategoryID INT IDENTITY(1,1) PRIMARY KEY,
+    CategoryName NVARCHAR(100) NOT NULL,
+    Description NVARCHAR(500)
+);
+
+CREATE TABLE Product (
+    ProductID INT IDENTITY(1,1) PRIMARY KEY,
+    ProductName NVARCHAR(200) NOT NULL,
+    Description NVARCHAR(1000),
+    ImageUrl NVARCHAR(255),
+    CategoryID INT NOT NULL,
+    IsActive BIT DEFAULT 1,
+
+    CONSTRAINT FK_Product_Category
+    FOREIGN KEY (CategoryID)
+    REFERENCES Category(CategoryID)
+);
+
+CREATE TABLE ProductDetail (
+    ProductDetailID INT IDENTITY(1,1) PRIMARY KEY,
+    ProductID INT NOT NULL,
+    SKU NVARCHAR(50),
+    Price DECIMAL(18,2) NOT NULL,
+    Quantity INT NOT NULL DEFAULT 0,
+    SoldQuantity INT NOT NULL DEFAULT 0,
+
+    CONSTRAINT FK_ProductDetail_Product
+    FOREIGN KEY (ProductID)
+    REFERENCES Product(ProductID)
+);
+
+CREATE TABLE Customer (
+    CustomerID INT IDENTITY(1,1) PRIMARY KEY,
+    FullName NVARCHAR(100) NOT NULL,
+    Email NVARCHAR(100) NOT NULL UNIQUE,
+    Password NVARCHAR(255) NOT NULL,
+    Phone NVARCHAR(20),
+    Address NVARCHAR(255),
+    CreatedDate DATETIME DEFAULT GETDATE()
+);
+
+CREATE TABLE [User] (
+    UserID INT IDENTITY(1,1) PRIMARY KEY,
+    FullName NVARCHAR(100) NOT NULL,
+    Username NVARCHAR(50) NOT NULL UNIQUE,
+    Password NVARCHAR(255) NOT NULL,
+    Email NVARCHAR(100),
+    Role NVARCHAR(20) DEFAULT 'Admin'
+);
+
+CREATE TABLE [Order] (
+    OrderID INT IDENTITY(1,1) PRIMARY KEY,
+    CustomerID INT NOT NULL,
+    OrderDate DATETIME DEFAULT GETDATE(),
+    TotalAmount DECIMAL(18,2) NOT NULL DEFAULT 0,
+    OrderStatus NVARCHAR(50) DEFAULT N'Chá» xá»­ lÃ½',
+    PaymentStatus NVARCHAR(50) DEFAULT N'ChÆ°a thanh toÃ¡n',
+    ShippingAddress NVARCHAR(255),
+    Phone NVARCHAR(20),
+
+    CONSTRAINT FK_Order_Customer
+    FOREIGN KEY (CustomerID)
+    REFERENCES Customer(CustomerID)
+);
+
+CREATE TABLE OrderDetail (
+    OrderDetailID INT IDENTITY(1,1) PRIMARY KEY,
+    OrderID INT NOT NULL,
+    ProductDetailID INT NOT NULL,
+    ProductName NVARCHAR(200) NOT NULL,
+    UnitPrice DECIMAL(18,2) NOT NULL,
+    Quantity INT NOT NULL,
+    SubTotal DECIMAL(18,2) NOT NULL,
+
+    CONSTRAINT FK_OrderDetail_Order
+    FOREIGN KEY (OrderID)
+    REFERENCES [Order](OrderID),
+
+    CONSTRAINT FK_OrderDetail_ProductDetail
+    FOREIGN KEY (ProductDetailID)
+    REFERENCES ProductDetail(ProductDetailID)
+);
+GO
+=== Web.config ===
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  For more information on how to configure your ASP.NET application, please visit
+  https://go.microsoft.com/fwlink/?LinkId=301880
+  -->
+<configuration>
+  <configSections>
+    <!-- For more information on Entity Framework configuration, visit http://go.microsoft.com/fwlink/?LinkID=237468 -->
+    <section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" />
+  </configSections>
+  <appSettings>
+    <add key="webpages:Version" value="3.0.0.0" />
+    <add key="webpages:Enabled" value="false" />
+    <add key="ClientValidationEnabled" value="true" />
+    <add key="UnobtrusiveJavaScriptEnabled" value="true" />
+  </appSettings>
+  <system.web>
+    <compilation debug="true" targetFramework="4.8" />
+    <httpRuntime targetFramework="4.8" />
+  </system.web>
+  <runtime>
+    <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
+      <dependentAssembly>
+        <assemblyIdentity name="Antlr3.Runtime" publicKeyToken="eb42632606e9261f" />
+        <bindingRedirect oldVersion="0.0.0.0-3.5.0.2" newVersion="3.5.0.2" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="Microsoft.Web.Infrastructure" publicKeyToken="31bf3856ad364e35" />
+        <bindingRedirect oldVersion="0.0.0.0-2.0.0.0" newVersion="2.0.0.0" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="Newtonsoft.Json" publicKeyToken="30ad4fe6b2a6aeed" />
+        <bindingRedirect oldVersion="0.0.0.0-13.0.0.0" newVersion="13.0.0.0" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="System.Web.Optimization" publicKeyToken="31bf3856ad364e35" />
+        <bindingRedirect oldVersion="1.0.0.0-1.1.0.0" newVersion="1.1.0.0" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="WebGrease" publicKeyToken="31bf3856ad364e35" />
+        <bindingRedirect oldVersion="0.0.0.0-1.6.5135.21930" newVersion="1.6.5135.21930" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="System.Web.Helpers" publicKeyToken="31bf3856ad364e35" />
+        <bindingRedirect oldVersion="1.0.0.0-3.0.0.0" newVersion="3.0.0.0" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="System.Web.WebPages" publicKeyToken="31bf3856ad364e35" />
+        <bindingRedirect oldVersion="0.0.0.0-3.0.0.0" newVersion="3.0.0.0" />
+      </dependentAssembly>
+      <dependentAssembly>
+        <assemblyIdentity name="System.Web.Mvc" publicKeyToken="31bf3856ad364e35" />
+        <bindingRedirect oldVersion="0.0.0.0-5.3.0.0" newVersion="5.3.0.0" />
+      </dependentAssembly>
+    </assemblyBinding>
+  </runtime>
+  <entityFramework>
+    <providers>
+      <provider invariantName="System.Data.SqlClient" type="System.Data.Entity.SqlServer.SqlProviderServices, EntityFramework.SqlServer" />
+    </providers>
+  </entityFramework>
+  <connectionStrings>
+    <add name="BE_PetShopEntities" connectionString="metadata=res://*/Models.BE_PetShop.csdl|res://*/Models.BE_PetShop.ssdl|res://*/Models.BE_PetShop.msl;provider=System.Data.SqlClient;provider connection string=&quot;data source=(localdb)\MSSQLLocalDB;initial catalog=BE_PetShop;integrated security=True;MultipleActiveResultSets=True;App=EntityFramework&quot;" providerName="System.Data.EntityClient" />
+  </connectionStrings>
+  <system.codedom>
+    <compilers>
+      <compiler language="c#;cs;csharp" extension=".cs" warningLevel="4" compilerOptions="/langversion:default /nowarn:1659;1699;1701;612;618" type="Microsoft.CodeDom.Providers.DotNetCompilerPlatform.CSharpCodeProvider, Microsoft.CodeDom.Providers.DotNetCompilerPlatform, Version=4.1.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" />
+      <compiler language="vb;vbs;visualbasic;vbscript" extension=".vb" warningLevel="4" compilerOptions="/langversion:default /nowarn:41008,40000,40008 /define:_MYTYPE=\&quot;Web\&quot; /optionInfer+" type="Microsoft.CodeDom.Providers.DotNetCompilerPlatform.VBCodeProvider, Microsoft.CodeDom.Providers.DotNetCompilerPlatform, Version=4.1.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" />
+    </compilers>
+  </system.codedom>
+</configuration>
+=== CategoriesController.cs ===
+using System.Data.Entity;
+using System.Linq;
+using System.Net;
+using System.Web.Mvc;
+using BE_PetShop.Models;
+
+namespace BE_PetShop.Areas.Admin.Controllers
+{
+    public class CategoriesController : Controller
+    {
+        private BE_PetShopEntities db = new BE_PetShopEntities();
+        public ActionResult Index()
+        {
+            return View(db.Categories.ToList());
+        }
+
+        public ActionResult Details(int? id)
+        {
+            if (id == null) return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            Category category = db.Categories.Find(id);
+            if (category == null) return HttpNotFound();
+            return View(category);
+        }
+
+        public ActionResult Create()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Create([Bind(Include = "CategoryId,CategoryName")] Category category)
+        {
+            if (ModelState.IsValid)
+            {
+                db.Categories.Add(category);
+                db.SaveChanges();
+                return RedirectToAction("Index");
+            }
+            return View(category);
+        }
+
+        public ActionResult Edit(int? id)
+        {
+            if (id == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+
+            Category category = db.Categories.Find(id);
+
+            if (category == null)
+            {
+                return HttpNotFound();
+            }
+
+            return View(category);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Edit([Bind(Include = "CategoryId,CategoryName")] Category category)
+        {
+            if (ModelState.IsValid)
+            {
+                db.Entry(category).State = EntityState.Modified;
+                db.SaveChanges();
+                return RedirectToAction("Index");
+            }
+            return View(category);
+        }
+
+        public ActionResult Delete(int? id)
+        {
+            if (id == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+
+            Category category = db.Categories.Find(id);
+
+            if (category == null)
+            {
+                return HttpNotFound();
+            }
+
+            return View(category);
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public ActionResult DeleteConfirmed(int id)
+        {
+            Category category = db.Categories.Find(id);
+            db.Categories.Remove(category);
+            db.SaveChanges();
+            return RedirectToAction("Index");
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) db.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+}
+=== HomeController.cs ===
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web;
+using System.Web.Mvc;
+
+namespace BE_PetShop.Areas.Admin.Controllers
+{
+    public class HomeController : Controller
+    {
+        // GET: Admin/Home
+        public ActionResult Index()
+        {
+            return View();
+        }
+    }
+}
+=== OrdersController.cs ===
+using System.Data.Entity;
+using System.Linq;
+using System.Net;
+using System.Web.Mvc;
+using BE_PetShop.Models;
+
+namespace BE_PetShop.Areas.Admin.Controllers
+{
+    public class OrdersController : Controller
+    {
+        private BE_PetShopEntities db = new BE_PetShopEntities();
+
+        // GET: Admin/Orders (Danh sách đơn hàng)
+        public ActionResult Index()
+        {
+            if (Session["Admin"] == null)
+                return RedirectToAction("Login", "Account", new { area = "" });
+
+            var orders = db.Orders.Include(o => o.Customer)
+                                  .OrderByDescending(o => o.OrderDate)
+                                  .ToList();
+            return View(orders);
+        }
+
+        // GET: Admin/Orders/Details/5 (Xem chi tiết đơn hàng)
+        public ActionResult Details(int? id)
+        {
+            if (Session["Admin"] == null)
+                return RedirectToAction("Login", "Account", new { area = "" });
+
+            if (id == null) return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+
+            var order = db.Orders.Include(o => o.Customer)
+                                 .Include(o => o.OrderDetails)
+                                 .FirstOrDefault(o => o.OrderID == id);
+            if (order == null) return HttpNotFound();
+
+            return View(order);
+        }
+
+        // POST: Admin/Orders/UpdateStatus (Cập nhật trạng thái đơn)
+        [HttpPost]
+        public ActionResult UpdateStatus(int OrderID, string OrderStatus, string PaymentStatus)
+        {
+            var order = db.Orders.Find(OrderID);
+            if (order != null)
+            {
+                order.OrderStatus = OrderStatus;
+                order.PaymentStatus = PaymentStatus;
+                db.SaveChanges();
+            }
+            return RedirectToAction("Details", new { id = OrderID });
+        }
+    }
+}
+=== ProductsController.cs ===
+using BE_PetShop.Models;
+using BE_PetShop.Models.ViewModel;
+using System.Data.Entity;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using System.Web;
+using System.Web.Mvc;
+using PagedList;
+
+namespace BE_PetShop.Areas.Admin.Controllers
+{
+    public class ProductsController : Controller
+    {
+        private BE_PetShopEntities db = new BE_PetShopEntities();
+
+        public ActionResult Index(string searchTerm, decimal? minPrice, decimal? maxPrice, string sortOrder, int? page)
+        {
+            var model = new ProductSearchVM();
+            var products = db.Products.AsQueryable();
+            if (!string.IsNullOrEmpty(searchTerm))
+
+                if (!string.IsNullOrEmpty(searchTerm))
+            {
+                products = products.Where(p =>
+                                   p.ProductName.Contains(searchTerm) ||
+                                   p.Description.Contains(searchTerm) ||
+                                   p.Category.CategoryName.Contains(searchTerm));
+                }
+
+            //Tim kiem dua tren gia toi thieu
+            if (minPrice.HasValue)
+            {
+                model.MinPrice = minPrice.Value;
+                products = products.Where(p => p.ProductPrice >= minPrice.Value);
+            }
+            //Tim kiem dua tren gia toi da
+            if (maxPrice.HasValue)
+            {
+                model.MaxPrice = maxPrice.Value;
+
+                products = products.Where(p => p.ProductPrice <= maxPrice.Value);
+            }
+           
+            //Áp dụng sắp xếp dựa trên lựa chọn của người dùng
+            switch (sortOrder)
+            {
+                case "name_asc":
+                    products = products.OrderBy(p => p.ProductName);
+                    break;
+                case "name_desc":
+                    products = products.OrderByDescending(p => p.ProductName);
+                    break;
+                case "price_asc":
+                    products = products.OrderBy(p => p.ProductName);
+                    break;
+                case "price_desc":
+                    products = products.OrderByDescending(p => p.ProductName);
+                    break;
+                default: //Mặc định sắp xếp theo tên
+                    products = products.OrderBy(p => p.ProductName);
+                    break;
+            }
+            model.SortOrder = sortOrder;
+            int pageNumber = page ?? 1;
+            int pageSize = 2;
+            model.Products = products.ToPagedList(pageNumber, pageSize);
+
+            return View(model);
+        }
+        // GET: Admin/Products/Details/5
+        public ActionResult Details(int? id)
+        {
+            if (id == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            Product product = db.Products.Find(id);
+            if (product == null)
+            {
+                return HttpNotFound();
+            }
+            return View(product);
+        }
+
+        public ActionResult Create()
+        {
+            ViewBag.CategoryID = new SelectList(db.Categories, "CategoryID", "CategoryName");
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Create([Bind(Include = "ProductID,CategoryID,ProductName,ProductPrice,ImageUrl,Description,IsActive")] Product product, HttpPostedFileBase ImageFile)
+        {
+            if (ModelState.IsValid)
+            {
+                // 1. Xử lý lưu file ảnh nếu người dùng có chọn ảnh
+                if (ImageFile != null && ImageFile.ContentLength > 0)
+                {
+                    string fileName = Path.GetFileName(ImageFile.FileName);
+                    string path = Path.Combine(Server.MapPath("~/Content/images"), fileName);
+                    ImageFile.SaveAs(path);
+                    product.ImageUrl = fileName; // Lưu tên file vào DB
+                }
+
+                // 2. Đảm bảo IsActive có giá trị mặc định là true để tránh lỗi NOT NULL
+                if (product.IsActive == null)
+                {
+                    product.IsActive = true;
+                }
+
+                db.Products.Add(product);
+                db.SaveChanges();
+                return RedirectToAction("Index");
+            }
+
+            ViewBag.CategoryID = new SelectList(db.Categories, "CategoryID", "CategoryName", product.CategoryID);
+            return View(product);
+        }
+        //Get: Admin/Products/Edit/5
+        public ActionResult Edit(int? id)
+        {
+            if (id == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            Product product = db.Products.Find(id);
+            if (product == null)
+            {
+                return HttpNotFound();
+
+            }
+            ViewBag.CategoryID = new SelectList(db.Categories, "CategoryID", "CategoryName", product.CategoryID);
+            return View(product);
+        }
+        // POST: Admin/Products/Edit/5
+        // To protect from overposting attacks, enable the specific properties you want to bind to, for 
+        // more details see https://go.microsoft.com/fwlink/?LinkId=317598.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Edit([Bind(Include = "ProductID,CategoryID,ProductName,ProductPrice,ImageUrl,Description,IsActive")] Product product, HttpPostedFileBase ImageFile)
+        {
+            if (ModelState.IsValid)
+            {
+                if (ImageFile != null && ImageFile.ContentLength > 0)
+                {
+                    string fileName = Path.GetFileName(ImageFile.FileName);
+                    string path = Path.Combine(Server.MapPath("~/Content/images"), fileName);
+                    ImageFile.SaveAs(path);
+                    product.ImageUrl = fileName;
+                }
+
+                db.Entry(product).State = EntityState.Modified;
+                db.SaveChanges();
+                return RedirectToAction("Index");
+            }
+            ViewBag.CategoryID = new SelectList(db.Categories, "CategoryID", "CategoryName", product.CategoryID);
+            return View(product);
+        }
+
+        // GET: Admin/Products/Delete/5
+        public ActionResult Delete(int? id)
+        {
+            if (id == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            Product product = db.Products.Find(id);
+            if (product == null)
+            {
+                return HttpNotFound();
+            }
+            return View(product);   
+        }
+
+        // POST: Admin/Products/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public ActionResult DeleteConfirmed(int id)
+        {
+            Product product = db.Products.Find(id);
+            db.Products.Remove(product);
+            db.SaveChanges();
+            return RedirectToAction("Index");
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) db.Dispose(); base.Dispose(disposing);
+        }
+    }
+}
+=== Create.cshtml ===
+@model BE_PetShop.Models.Category
+@{
+    ViewBag.Title = "Create";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">THÊM DANH MỤC</h2>
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    <div class="form-horizontal">
+        <hr />
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        @Html.Partial("PVCreateEditCategory", Model)
+    </div>
+}
+=== Delete.cshtml ===
+@model BE_PetShop.Models.Category
+
+@{
+    ViewBag.Title = "Delete";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2 class="bg-success">XÓA DANH MỤC</h2>
+@using (Html.BeginForm())
+{
+
+    @Html.AntiForgeryToken()
+    <div class="form-horizontal">
+        <hr />
+        <div class="form-group-md">
+            <div class="col-md-offset-2 col-md-10">
+                <h4>Bạn thực sự muốn xóa danh mục này?</h4>
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="control-label col-md-2">Tên danh mục</div>
+            <div class="col-md-10">
+                @* Giá trị của trường CategoryName *@
+                @Html.DisplayFor(model => model.CategoryName)
+            </div>
+
+
+        </div>
+    </div>
+    <div class="form-group">
+        <div class="col-md-offset-2 col-md-10">
+            <input type="submit" value="Xóa" class="btn btn-default btn-sm" />
+            @Html.ActionLink("Quay lại danh sách", "Index", null,
+                new { @class = "btn btn-primary btn-sm" })
+        </div>
+    </div>
+}
+
+=== Edit.cshtml ===
+@model BE_PetShop.Models.Category
+@{
+    ViewBag.Title = "Edit";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">CẬP NHẬT DANH MỤC</h2>
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    <div class="form-horizontal">
+        <hr />
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        @Html.HiddenFor(model => model.CategoryID)
+        @Html.Partial("PVCreateEditCategory", Model)
+    </div>
+}
+=== Index.cshtml ===
+@model IEnumerable<BE_PetShop.Models.Category>
+@{
+    ViewBag.Title = "Index";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">DANH SÁCH DANH MỤC</h2>
+<table class="table table-bordered table-striped bg-info">
+    <tr>
+        @*@Html.DisplayNameFor(model => model.CategoryName)*@
+        <th class="bg-success">
+            TÊN DANH MỤC
+        </th>
+        <hr />
+        <th class="bg-success"></th>
+    </tr>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.CategoryName)
+            </td>
+            <td>
+                @Html.ActionLink("Cập nhật", "Edit", new { id = item.CategoryID }, new { @class = "btn btn-primary btn-sm" })
+                @Html.ActionLink("Xóa", "Delete", new { id = item.CategoryID }, new { @class = "btn btn-danger btn-sm" })
+            </td>
+        </tr>
+    }
+</table>
+<p>
+    @Html.ActionLink("Thêm mới", "Create", null, new { @class = "btn btn-primary" })
+</p>
+=== PVCreateEditCategory.cshtml ===
+@model BE_PetShop.Models.Category
+
+<div class="form-group">
+    <div class="control-label col-md-2">Tên danh mục</div>
+    <div class="col-md-10">
+        @Html.EditorFor(model => model.CategoryName, new { htmlAttributes = new { @class = "form-control" } })
+        @Html.ValidationMessageFor(model => model.CategoryName, "", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="form-group">
+    <div class="col-md-offset-2 col-md-10">
+        <input type="submit" value="Lưu" class="btn btn-primary" />
+        @Html.ActionLink("Quay lại danh sách", "Index", null, new { @class = "btn btn-primary" })
+    </div>
+</div>
+=== Index.cshtml ===
+@{
+    ViewBag.Title = "Index";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <h2>TRANG QUẢN TRỊ THE PET VIETNAM</h2>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="panel panel-primary">
+                <div class="panel-heading">Sản phẩm</div>
+                <div class="panel-body">
+                    Quản lý sản phẩm
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="panel panel-success">
+                <div class="panel-heading">Danh mục</div>
+                <div class="panel-body">
+                    Quản lý danh mục
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="panel panel-info">
+                <div class="panel-heading">Đơn hàng</div>
+                <div class="panel-body">
+                    Quản lý đơn hàng
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="panel panel-warning">
+                <div class="panel-heading">Khách hàng</div>
+                <div class="panel-body">
+                    Quản lý khách hàng
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+=== Details.cshtml ===
+@model BE_PetShop.Models.Order
+
+@{
+    ViewBag.Title = "Chi tiết Đơn hàng #" + Model.OrderID;
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div style="margin-bottom: 15px;">
+    <a href="@Url.Action("Index", "Orders")" class="btn btn-default">&larr; Quay lại danh sách</a>
+</div>
+
+<h2>Chi tiết Đơn hàng #@Model.OrderID</h2>
+
+<div class="row" style="margin-top: 20px;">
+    <div class="col-md-6">
+        <div style="background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <h4>Thông tin giao hàng</h4>
+            <p><strong>Người nhận:</strong> @(Model.Customer != null ? Model.Customer.FullName : "")</p>
+            <p><strong>Số điện thoại:</strong> @Model.Phone</p>
+            <p><strong>Địa chỉ:</strong> @Model.ShippingAddress</p>
+            <p><strong>Ngày đặt:</strong> @(Model.OrderDate.HasValue ? Model.OrderDate.Value.ToString("dd/MM/yyyy HH:mm") : "")</p>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div style="background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <h4>Cập nhật trạng thái</h4>
+            @using (Html.BeginForm("UpdateStatus", "Orders", FormMethod.Post))
+            {
+                @Html.Hidden("OrderID", Model.OrderID)
+                <div class="form-group">
+                    <label>Trạng thái giao hàng:</label>
+                    <select name="OrderStatus" class="form-control">
+                        <option value="Chờ xác nhận" @(Model.OrderStatus == "Chờ xác nhận" ? "selected" : "")>Chờ xác nhận</option>
+                        <option value="Đang giao hàng" @(Model.OrderStatus == "Đang giao hàng" ? "selected" : "")>Đang giao hàng</option>
+                        <option value="Hoàn thành" @(Model.OrderStatus == "Hoàn thành" ? "selected" : "")>Hoàn thành</option>
+                        <option value="Đã hủy" @(Model.OrderStatus == "Đã hủy" ? "selected" : "")>Đã hủy</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Trạng thái thanh toán:</label>
+                    <select name="PaymentStatus" class="form-control">
+                        <option value="Chưa thanh toán" @(Model.PaymentStatus == "Chưa thanh toán" ? "selected" : "")>Chưa thanh toán</option>
+                        <option value="Đã thanh toán" @(Model.PaymentStatus == "Đã thanh toán" ? "selected" : "")>Đã thanh toán</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success">Lưu cập nhật</button>
+            }
+        </div>
+    </div>
+</div>
+
+<h4 style="margin-top: 30px;">Sản phẩm đã đặt</h4>
+<table class="table table-bordered" style="background: #fff;">
+    <thead>
+        <tr style="background: #f1f5f9;">
+            <th>Tên sản phẩm</th>
+            <th>Đơn giá</th>
+            <th>Số lượng</th>
+            <th>Thành tiền</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.OrderDetails)
+        {
+            <tr>
+                <td>@item.ProductName</td>
+                <td>@item.UnitPrice.ToString("#,##0") đ</td>
+                <td>@item.Quantity</td>
+                <td>@item.SubTotal.ToString("#,##0") đ</td>
+            </tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <th colspan="3" class="text-right">Tổng cộng:</th>
+            <th style="color: #dc2626; font-size: 16px;">@Model.TotalAmount.ToString("#,##0") đ</th>
+        </tr>
+    </tfoot>
+</table>
+=== Index.cshtml ===
+@model IEnumerable<BE_PetShop.Models.Order>
+
+@{
+    ViewBag.Title = "Quản lý Đơn hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2 style="margin-bottom: 20px;">Danh sách Đơn hàng</h2>
+
+<table class="table table-bordered table-hover" style="background: #fff;">
+    <thead>
+        <tr style="background: #f1f5f9;">
+            <th>Mã đơn</th>
+            <th>Khách hàng</th>
+            <th>Số điện thoại</th>
+            <th>Ngày đặt</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái đơn</th>
+            <th>Thanh toán</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td><strong>#@item.OrderID</strong></td>
+                <td>@(item.Customer != null ? item.Customer.FullName : "Khách lẻ")</td>
+                <td>@item.Phone</td>
+                <td>@(item.OrderDate.HasValue ? item.OrderDate.Value.ToString("dd/MM/yyyy HH:mm") : "")</td>
+                <td style="color: #dc2626; font-weight: bold;">@item.TotalAmount.ToString("#,##0") đ</td>
+                <td><span class="label label-info">@item.OrderStatus</span></td>
+                <td><span class="label label-default">@item.PaymentStatus</span></td>
+                <td>
+                    <a href="@Url.Action("Details", "Orders", new { id = item.OrderID })" class="btn btn-primary btn-sm">
+                        Xem & Xử lý
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+=== Create.cshtml ===
+@model BE_PetShop.Models.Product
+@{
+    ViewBag.Title = "Create";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">THÊM SẢN PHẨM</h2>
+@using (Html.BeginForm("Create", "Products", FormMethod.Post, 
+    new { enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+
+    <div class="form-horizontal">
+      
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+        @Html.Partial("PVCreateEditProduct", Model)
+        <div class="form-group">
+            <div class="col-md-offset-2 col-md-10">
+                <input type="submit" value="Thêm mới" class="btn btn-primary" />
+                @Html.ActionLink("Quay lại danh sách", "Index", null, 
+               new { @class = "btn btn-primary" })
+            </div>
+        </div>
+    </div>
+}
+=== Delete.cshtml ===
+@model BE_PetShop.Models.Product
+@{
+    ViewBag.Title = "Delete";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">XÓA SẢN PHẨM</h2>
+<h4 class="alert-danger">Bạn thực sự muốn xóa sản phẩm này à?</h4>
+@Html.Partial("PVProductInfo", Model)
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    <div class="form-actions no-color" style="margin-top: 15px;">
+        <div class="col-md-offset-3 col-md-9">
+            <input type="submit" value="Xóa" class="btn btn-primary" />
+            @Html.ActionLink("Quay lại danh sách", "Index", null, new { @class = "btn btn-primary" })
+        </div>
+    </div>
+}
+=== Details.cshtml ===
+@model BE_PetShop.Models.Product
+@{
+    ViewBag.Title = "Details";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">CHI TIẾT SẢN PHẨM</h2>
+
+@Html.Partial("PVProductInfo", Model)
+
+<div class="form-group">
+    <div class="col-md-offset-3 col-md-9">
+        @Html.ActionLink("Sửa", "Edit", new { id = Model.ProductID }, new { @class = "btn btn-primary" })
+        @Html.ActionLink("Quay lại danh sách", "Index", null, new { @class = "btn btn-primary" })
+    </div>
+</div>
+=== Edit.cshtml ===
+@model BE_PetShop.Models.Product
+@{
+    ViewBag.Title = "Edit";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">CẬP NHẬT SẢN PHẨM</h2>
+@using (Html.BeginForm("Edit", "Products", FormMethod.Post, new { enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+<div class="form-horizontal">
+    <hr />
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+    @Html.HiddenFor(model => model.ProductID)
+    @Html.HiddenFor(model => model.ImageUrl)
+    @Html.HiddenFor(model => model.IsActive)
+    @Html.Partial("PVCreateEditProduct", Model)
+    <div class="form-group">
+        <div class="col-md-offset-2 col-md-10">
+            <input type="submit" value="Lưu" class="btn btn-primary" />
+            @Html.ActionLink("Quay lại danh sách", "Index", null, new { @class = "btn btn-primary" })
+        </div>
+    </div>
+</div>
+}
+=== Index.cshtml ===
+@model BE_PetShop.Models.ViewModel.ProductSearchVM
+
+@{
+    ViewBag.Title = "Index";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<h2 class="bg-success">DANH SÁCH SẢN PHẨM</h2>
+
+@using (Html.BeginForm("Index", "Products", FormMethod.Get))
+{
+    <div class="form-inline" style="margin-bottom: 15px; display: flex; gap: 10px;">
+        @Html.TextBoxFor(m => m.SearchTerm, new
+        {
+           @class = "form-control",
+           placeholder = "Nhập tên, mô tả hoặc chủng loại sản phẩm"
+        })
+        @Html.TextBoxFor(m => m.MinPrice, new 
+        { @class = "form-control", 
+            placeholder = "Giá tối thiểu", 
+            type = "number"
+        })
+        @Html.TextBoxFor(m => m.MaxPrice, new 
+        { @class = "form-control", 
+            placeholder = "Giá tối đa", 
+            type = "number"
+        })
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+    </div>
+
+    <div style="margin-bottom: 15px;">
+        <strong>Sắp xếp theo:</strong>
+        @Html.ActionLink("Tên tăng dần", "Index", 
+       new { sortOrder = "name_asc", searchTerm = Model.SearchTerm}) |
+        @Html.ActionLink("Tên giảm dần", "Index", 
+       new { sortOrder = "name_desc", searchTerm = Model.SearchTerm}) |
+        @Html.ActionLink("Giá tăng dần", "Index", 
+       new { sortOrder = "price_asc", searchTerm = Model.SearchTerm}) |
+        @Html.ActionLink("Giá giảm dần", "Index", 
+       new { sortOrder = "price_desc", searchTerm = Model.SearchTerm})
+    </div>
+}
+
+@Html.Partial("PVListProduct", Model)
+
+<p style="margin-top: 15px;">
+    @Html.ActionLink("Thêm mới", "Create", null, new { @class = "btn btn-primary" })
+</p>
+=== PVCreateEditProduct.cshtml ===
+@model BE_PetShop.Models.Product
+<head>
+    <style>
+        textarea{
+            width:100%;
+            height:150px;
+            padding: 12px 5px;
+            box-sizing: border-box;
+            border: 1px solid #d9d0d0;
+            border-radius: 10px;
+            bg-color: whitesmoke;
+
+        }
+    </style>
+</head>
+<div class="form-group">
+    <div class="control-label col-md-2">Danh mục</div>
+    <div class="col-md-10">
+        @Html.DropDownList("CategoryID", null, htmlAttributes: new { @class = "form-control" })
+        @Html.ValidationMessageFor(model => model.CategoryID, "", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="form-group">
+    <div class="control-label col-md-2">Tên sản phẩm</div>
+    <div class="col-md-10">
+        @Html.EditorFor(model => model.ProductName, new { htmlAttributes = new { @class = "form-control" } })
+        @Html.ValidationMessageFor(model => model.ProductName, "", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="form-group">
+    <div class="control-label col-md-2">Mô tả</div>
+    <div class="col-md-10">
+        @Html.TextAreaFor(model => model.Description, new { @class = "form-control", rows = 4 })
+        @Html.ValidationMessageFor(model => model.Description, "", new { @class = "text-danger" })
+    </div>
+</div>
+
+<div class="form-group">
+    <div class="control-label col-md-2">Đơn giá</div>
+    <div class="col-md-10">
+        @Html.EditorFor(model => model.ProductPrice, new { htmlAttributes = new { @class = "form-control" } })
+        @Html.ValidationMessageFor(model => model.ProductPrice, "", new { @class = "text-danger" })
+    </div>
+</div>
+<div class="form-group">
+    <div class="control-label col-md-2">Hình ảnh</div>
+    <div class="col-md-10">
+        <input type="file" name="ImageFile" class="form-control" />
+        @Html.ValidationMessageFor(model => model.ImageUrl, "", new { @class = "text-danger" })
+    </div>
+</div>
+=== PVListProduct.cshtml ===
+
+@model BE_PetShop.Models.ViewModel.ProductSearchVM
+@using PagedList.Mvc
+<head>
+    <style>
+        img {
+            width: 150px;
+            max-height: 150px;
+        }
+    </style>
+</head>
+
+
+@if (Model.Products != null && Model.Products.Any())
+{
+
+       <table class="table bg-info table-responsive">
+           <thead>
+               <tr class="bg-success">
+                   <th class="col-md-2">Hình ảnh</th>
+                   <th class="col-md-3">Tên sản phẩm</th>
+                   <th class="col-md-1">Đơn giá</th>
+                   <th class="col-md-2">Danh mục</th>
+                   <th class="col-md-4"></th>
+               </tr>
+           </thead>
+
+           <tbody>
+               @foreach (var product in Model.Products)
+               {
+                   <tr>
+                       
+                       <td>
+                           @if (!string.IsNullOrEmpty(product.ImageUrl))
+                           {
+                               <img src="@Url.Content("~/Content/images/" + product.ImageUrl)" alt="@product.ProductName" />
+                           }
+                       </td>
+
+                       <td>@Html.DisplayFor(modelItem => product.ProductName)</td>
+
+                       <td>@Html.DisplayFor(modelItem => product.ProductPrice)</td>
+                       <td>@Html.DisplayFor(modelItem => product.Category.CategoryName)</td>
+
+
+                       <td>
+                           @Html.ActionLink("Sửa", "Edit", new { id = product.ProductID },
+                                          new { @class = "btn btn-primary btn-sm" })
+
+                           @Html.ActionLink("Chi tiết", "Details", new { id = product.ProductID },
+                                          new { @class = "btn btn-info btn-sm" })
+
+                           @Html.ActionLink("Xóa", "Delete", new { id = product.ProductID },
+                                          new { @class = "btn btn-danger btn-sm" })
+                       </td>
+                   </tr>
+               }
+           </tbody>
+       </table>
+}
+else
+            {
+                <p>Khong tim thay duoc san pham phu hop.</p>
+            }
+=== PVProductInfo.cshtml ===
+@model BE_PetShop.Models.Product
+
+<style>
+    img {
+        height: 250px;
+        max-width: 250px;
+
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="div-horizontal bg-info">
+        <div class="col-md-3">
+            <img src="@Html.DisplayFor(model => model.ImageUrl)" />
+        </div>
+            
+            <div class="col-md-9 bg-info">
+                <dl>
+                    <dt>Tên sản phẩm</dt>
+                    <dd>@Html.DisplayFor(model => model.ProductName)</dd>
+
+                    <dt>Mô tả</dt>
+                    <dd>@Html.DisplayFor(model => model.Description)</dd>
+
+                    <dt>Đơn giá</dt>
+                    <dd>@Html.DisplayFor(model => model.ProductPrice)</dd>
+
+                    <dt>Danh mục</dt>
+                    <dd>@Html.DisplayFor(model => model.Category.CategoryName)</dd>
+                    <dt style="padding:10px"></dt>
+                </dl>
+            </div>
+        </div>
+    </div>
+=== _AdminLayout.cshtml ===
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - Quản trị Website</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+</head>
+<body>
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark">
+        <div class="container">
+            @Html.ActionLink("ThePetVietNam", "Index", "Admin/Home", new { area = "Admin" }, new { @class = "navbar-brand" })
+            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" title="Toggle navigation" aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse d-sm-inline-flex justify-content-between">
+                <ul class="navbar-nav flex-grow-1">
+                    <li>@Html.ActionLink("Home", "Index", "Home", new { area = "Admin" }, new { @class = "nav-link" })</li>
+                    <li>@Html.ActionLink("Danh mục", "Index", "Categories", new { area = "Admin" }, new { @class = "nav-link" })</li>
+                    <li>@Html.ActionLink("Sản phẩm", "Index", "Products", new { area = "Admin" }, new { @class = "nav-link" })</li>
+                    <li>@Html.ActionLink("Khách hàng", "Index", "Customers", new { area = "Admin" }, new { @class = "nav-link" })</li>
+                    <li>@Html.ActionLink("Đơn hàng", "Index", "Orders", new { area = "Admin" }, new { @class = "nav-link" })</li>
+                    <li>@Html.ActionLink("Tài khoản", "Index", "Users", new { area = "Admin" }, new { @class = "nav-link" })</li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <div class="container body-content">
+        @RenderBody()
+        <hr />
+        <footer>
+            <p>&copy; @DateTime.Now.Year - THEPETVIETNAM</p>
+            <h4>Contact</h4>
+            <p>Địa chỉ: 828 Sư Vạn Hạnh, Quận 10, TP. HCM</p>
+            <p>Điện thoại: 0123 456 789</p>
+            <p>Email: ThePetVietNam@gmail.com</p>
+        </footer>
+    </div>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+</body>
+</html>
+=== web.config ===
+<?xml version="1.0"?>
+
+<configuration>
+  <configSections>
+    <sectionGroup name="system.web.webPages.razor" type="System.Web.WebPages.Razor.Configuration.RazorWebSectionGroup, System.Web.WebPages.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31BF3856AD364E35">
+      <section name="host" type="System.Web.WebPages.Razor.Configuration.HostSection, System.Web.WebPages.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31BF3856AD364E35" requirePermission="false" />
+      <section name="pages" type="System.Web.WebPages.Razor.Configuration.RazorPagesSection, System.Web.WebPages.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31BF3856AD364E35" requirePermission="false" />
+    </sectionGroup>
+  </configSections>
+
+  <system.web.webPages.razor>
+	  <host factoryType="System.Web.Mvc.MvcWebRazorHostFactory, System.Web.Mvc, Version=5.3.0.0, Culture=neutral, PublicKeyToken=31BF3856AD364E35" />
+	  <pages pageBaseType="System.Web.Mvc.WebViewPage">
+      <namespaces>
+        <add namespace="System.Web.Mvc" />
+        <add namespace="System.Web.Mvc.Ajax" />
+        <add namespace="System.Web.Mvc.Html" />
+        <add namespace="System.Web.Routing" />
+        <add namespace="System.Web.Optimization" />
+        <add namespace="BE_PetShop" />
+        
+      </namespaces>
+    </pages>
+  </system.web.webPages.razor>
+
+  <appSettings>
+    <add key="webpages:Enabled" value="false" />
+  </appSettings>
+
+  <system.webServer>
+    <handlers>
+      <remove name="BlockViewHandler"/>
+      <add name="BlockViewHandler" path="*" verb="*" preCondition="integratedMode" type="System.Web.HttpNotFoundHandler" />
+    </handlers>
+  </system.webServer>
+</configuration>
+=== AdminAreaRegistration.cs ===
+using System.Web.Mvc;
+
+namespace BE_PetShop.Areas.Admin
+{
+    public class AdminAreaRegistration : AreaRegistration 
+    {
+        public override string AreaName 
+        {
+            get 
+            {
+                return "Admin";
+            }
+        }
+
+        public override void RegisterArea(AreaRegistrationContext context) 
+        {
+            context.MapRoute(
+               "Admin_default",
+               "Admin/{controller}/{action}/{id}",
+               new
+               {
+                   controller = "Home",
+                   action = "Index",
+                   id = UrlParameter.Optional
+               },
+               new[] { "BE_PetShop.Areas.Admin.Controllers" }
+           );
+        }
+    }
+}
